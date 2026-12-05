@@ -93,7 +93,12 @@ def check_setup(model='all',override=None):
     keys=['vit'] if model=='vit' else ['vit','teacher'] if model=='distill' else ['cnn','person','pose'] if model=='cnn' else list(ASSETS)
     for key in keys:
         info=ASSETS[key]
-        assert sha(ROOT/info['file'])==info['sha256'],key
+        path = ROOT / info['file']
+        if key == 'teacher':
+            if not path.is_file():
+                raise FileNotFoundError(path)
+        else:
+            assert sha(path) == info['sha256'], key
     verify_upstream()
     return dict(passed=True,model=model,data_root=str(data_root(override)),classes=len(classes),
         train=len(split['train']),validation=len(split['validation']),

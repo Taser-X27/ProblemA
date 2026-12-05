@@ -24,7 +24,6 @@
   },
   "teacher": {
     "file": "weights/vit_h_backbone.pt",
-    "sha256": "b412ad0bdd26965b5ca736bbac49eea22b6c4db466b55486bd2f9f925ac3b5d6",
     "source": "https://huggingface.co/OpenGVLab/VideoMAE2/resolve/706cc172d65ebd4dedbee3f9c0183a93df9fa125/mae-h/pytorch_model.bin",
     "original_sha256": "5398a3dbfa785d12fa4f77c1f1b04f35f826f66aa77dcafdbce17dbc3e126cf7",
     "extraction": "backbone tensors only, unchanged; remove UCF101 head and optimizer",

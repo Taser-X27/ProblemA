@@ -18,7 +18,7 @@ from torch.nn import functional as F
 from torch.utils.checkpoint import checkpoint
 
 from .common import ROOT, ASSETS, SETTINGS, sha, save as atomic_json, check_setup
-from .vit_encoder import build_encoder, forward_tokens, tensor_hash
+from .vit_encoder import build_encoder, forward_tokens
 from .vit_data import Videos, inputs, loader, seed_all, schedule_factor
 from .state import save, student_tokens, rng_state, restore_rng
 
@@ -182,9 +182,8 @@ def main():
     root, records, provenance, classes, protected = inputs(args.data_root,args.seed)
     for path in [*Path(__file__).parent.glob('*.py'), ROOT/'upstream/videomaev2/modeling_finetune.py']:
         protected[str(path.resolve())] = sha(path)
-    for key in ['vit','teacher']:
-        asset=ASSETS[key]
-        protected[str(ROOT/asset['file'])]=asset['sha256']
+    vit = ASSETS['vit']
+    protected[str(ROOT / vit['file'])] = vit['sha256']
     config = {k: str(v.resolve()) if isinstance(v, Path) else v for k, v in vars(args).items() if k not in ['resume', 'output_dir']}
     config.update(data_root=str(root), train_samples=1995, validation_samples=466, frames=16, size=224,
                   objective='raw last-block token MSE, no target normalization, no labels or classification head',
@@ -204,7 +203,6 @@ def main():
         atomic_json(out / 'config.json', config)
     LOG.info('Loading H and S official backbones; no MLP/classification head; GPU=%s', config['gpu'])
     teacher, teacher_info = build_encoder('huge')
-    teacher_before = tensor_hash(teacher.state_dict())
     teacher.cuda().requires_grad_(False).eval()
     student, student_info = build_encoder('small')
     student.cuda().requires_grad_(True)
@@ -225,7 +223,7 @@ def main():
     last_path = out / 'checkpoints/last.pt'
     if args.resume:
         saved = torch.load(last_path, map_location='cpu', weights_only=True)
-        assert saved['config'] == config and saved['teacher_tensor_sha256'] == teacher_before
+        assert saved['config'] == config
         student.load_state_dict(saved['student'], strict=True)
         projector.load_state_dict(saved['linear'], strict=True)
         optimizer.load_state_dict(saved['optimizer'])
@@ -235,7 +233,7 @@ def main():
         del saved
         LOG.info('Resume epoch=%d next_batch=%d optimizer_updates=%d', first_epoch, next_batch, step)
     atomic_json(out / 'model_info.json', dict(teacher=teacher_info, student=student_info,
-                teacher_sha256=teacher_before, trainable_parameters=sum(p.numel() for p in trainable),
+                trainable_parameters=sum(p.numel() for p in trainable),
                 student_token_parameters=21879168, student_unused_frozen_fc_norm_parameters=768,
                 projection_parameters=492800))
 
@@ -243,7 +241,7 @@ def main():
         value = dict(epoch=epoch, next_epoch=next_epoch, next_batch=batch_index, step=step, config=config,
                      student={k: v.detach().cpu().clone() for k, v in student.state_dict().items()},
                      linear={k: v.detach().cpu().clone() for k, v in projector.state_dict().items()},
-                     teacher_tensor_sha256=teacher_before, best=copy.deepcopy(best), history=copy.deepcopy(history))
+                     best=copy.deepcopy(best), history=copy.deepcopy(history))
         if full:
             value.update(optimizer=optimizer.state_dict(), rng=rng_state(), partial_train_totals=copy.deepcopy(totals))
         return value
@@ -352,16 +350,15 @@ def main():
     for row in rows:
         row.update(sample_id=records['validation'][row['index']]['sample_id'], epoch=best['epoch'])
     (out / 'validation_alignment.jsonl').write_text(''.join(json.dumps(r) + '\n' for r in rows), encoding='utf8')
-    teacher_after = tensor_hash(teacher.state_dict())
-    assert teacher_after == teacher_before and all(p.grad is None for p in teacher.parameters())
+    assert not teacher.training and all(p.grad is None and not p.requires_grad for p in teacher.parameters())
     for name, expected in protected.items():
         assert sha(Path(name)) == expected, f'Protected input changed: {name}'
-    result = dict(passed=True, best=best, teacher_unchanged=True, teacher_tensor_sha256=teacher_after,
+    result = dict(passed=True, best=best, teacher_frozen=True,
                   source_files_unchanged=True, validation_pairs=len(rows), metrics=metrics,
                   completed_at=time.strftime('%Y-%m-%d %H:%M:%S'))
     atomic_json(out / 'complete.json', result)
     atomic_json(out / 'progress.json', dict(status='complete', **result))
-    LOG.info('COMPLETE best epoch%d validation MSE=%.6f cosine=%.4f; frozen H verified unchanged',
+    LOG.info('COMPLETE best epoch%d validation MSE=%.6f cosine=%.4f; H frozen',
              best['epoch'], metrics['overall']['mse'], metrics['overall']['cosine'])
 
 

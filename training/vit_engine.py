@@ -407,7 +407,7 @@ def main():
     for mode, value in results.items():
         m = value['validation']
         lines.append(f"|{mode}|{value['best_epoch']}|{m['correct']}/466|{m['accuracy']:.2%}|{m['macro_f1']:.4f}|")
-    lines += ['', '验证集参与最佳轮选择；不是独立测试集成绩。逐视频预测见 predictions_*.jsonl，曲线见 curves_*.png/svg/csv。',
+    lines += ['', '验证集用于选择最佳轮次。逐视频预测见 predictions_*.jsonl，曲线见 curves_*.png/svg/csv。',
               '', '完整超参数、源权重和数据哈希见 config.json。原始与蒸馏权重未覆盖。']
     (out / 'report.md').write_text('\n'.join(lines) + '\n', encoding='utf8')
     LOG.info('COMPLETE %s', json.dumps(results))

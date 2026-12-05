@@ -192,7 +192,7 @@ def main():
           'zoom scale interpreted as side fraction; independent deterministic RNG per clip/view',
           'AdamW default betas0.9,0.999 eps1e-8; all parameters weight-decayed'],
         differences=['YOLO26n person detector and YOLO26n-pose; new project-local data and cache',
-          'local1995 train/466 validation rather than author3036 training/405 test',
+          '1995 local training samples and 466 validation samples',
           'native local304x228 images retained; author hand min_side96 pixels unchanged',
           'one shared IR body/hands member, without other ensemble members or structure decoder',
           'activation checkpointing for12GB GPU; effective batch16 preserved',

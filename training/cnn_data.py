@@ -63,7 +63,7 @@ class Videos(Dataset):
             x=torch.from_numpy(ir).permute(1,0,2,3).float().div_(255)
             if self.training:
                 x=augment(x,np.random.default_rng(np.random.SeedSequence([RECIPE['seed'],self.epoch,row,view])))
-            # 匹配Noah的IR分支：先扩展灰度，再用四组Kinetics统计量归一化。
+            # 匹配 cnn 的 IR 分支：先扩展灰度，再用四组Kinetics统计量归一化。
             views.append(((x.expand(4,-1,-1,-1)-MEAN)/STD).contiguous())
         return row,*views,self.records[row]['label']
 

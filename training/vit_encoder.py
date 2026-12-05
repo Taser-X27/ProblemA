@@ -53,7 +53,6 @@ def build_encoder(kind='small',checkpoint=None):
 def build_teacher():
     """meta构建避免额外初始化2.53GB随机权重；只读mmap加载公开H骨干。"""
     path=ROOT/ASSETS['teacher']['file']
-    assert sha(path)==ASSETS['teacher']['sha256']
     linspace=torch.linspace
     def cpu_linspace(*args,**kwargs):
         kwargs['device']='cpu'

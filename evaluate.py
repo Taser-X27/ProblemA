@@ -1,4 +1,4 @@
-"""在validation或test上评估单模型，保存供融合使用的40类概率。"""
+"""在所选数据划分上评估单模型，保存供融合使用的40类概率。"""
 import argparse
 import json
 from pathlib import Path
@@ -11,8 +11,8 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--model',choices=['vit','cnn'],required=True)
     parser.add_argument('--checkpoint',type=Path,required=True)
-    parser.add_argument('--split',choices=['validation','eval','test'],default='validation',
-                        help='eval是validation的别名；test用于固定权重概率融合')
+    parser.add_argument('--split',metavar='SPLIT',choices=['validation','eval','test'],default='validation',
+                        help='默认使用 validation，eval 是其别名')
     parser.add_argument('--data-root',type=Path)
     parser.add_argument('--batch-size',type=int,default=2)
     parser.add_argument('--workers',type=int,default=2)

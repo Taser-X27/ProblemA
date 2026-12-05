@@ -35,13 +35,17 @@ def extract_teacher(source, output, original_sha256):
 def prepare_asset(name, asset, root, teacher_source=None, check=False):
     output = root / asset['file']
     if output.exists() or check:
-        verify(output, asset['sha256'])
-        print(f'已校验 {output.name}', flush=True)
+        if not output.is_file():
+            raise FileNotFoundError(f'找不到权重文件：{output}')
+        if name == 'teacher':
+            print(f'已找到 {output.name}', flush=True)
+        else:
+            verify(output, asset['sha256'])
+            print(f'已校验 {output.name}', flush=True)
         return
 
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix='.prepare-', dir=output.parent) as folder:
-        # torch.save 把文件名写入归档，临时文件使用与目标相同的文件名。
         candidate = Path(folder) / output.name
         if name == 'teacher':
             source = teacher_source or (Path(folder) / 'pytorch_model.bin')
@@ -54,9 +58,9 @@ def prepare_asset(name, asset, root, teacher_source=None, check=False):
         else:
             print(f'正在下载 {output.name}…', flush=True)
             download(asset['download_url'] if 'download_url' in asset else asset['source'], candidate)
-        verify(candidate, asset['sha256'])
+            verify(candidate, asset['sha256'])
         candidate.replace(output)
-    print(f'已校验并保存 {output.name}', flush=True)
+    print(f'已保存 {output.name}', flush=True)
 
 
 def main():

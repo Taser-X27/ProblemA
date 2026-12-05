@@ -1,5 +1,5 @@
 # 由prepare_cnn.py启动：新数据索引、新YOLO26n缓存；裁剪与解码规则沿用原实现。
-"""为train/validation或独立的test构建Depth_Color RGB+IR人物/手部缓存。"""
+"""为所选数据划分构建Depth_Color RGB+IR人物/手部缓存。"""
 import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -24,8 +24,8 @@ MODALITY='depth_ir'  # 固定Depth_Color RGB＋IR，人物与手部均使用双�
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--workers',type=int,default=4)
-    parser.add_argument('--split',choices=['trainval','test'],default='trainval',
-                        help='trainval写cache/cnn；test单独写cache/cnn_test')
+    parser.add_argument('--split',metavar='SPLIT',choices=['trainval','test'],default='trainval',
+                        help='默认使用 trainval，为训练集和验证集生成 cache/cnn')
     parser.add_argument('--data-root',type=Path)
     parser.add_argument('--check',action='store_true')
     args=parser.parse_args()

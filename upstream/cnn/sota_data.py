@@ -1,4 +1,4 @@
-# 中文审阅快照：Noah作者原始实现，运行时使用其中的模型和裁剪函数。
+# 中文审阅快照：cnn 上游实现，运行时使用其中的模型和裁剪函数。
 # 只增加中文注释，已用Python AST验证计算逻辑与原文件一致。
 """Manifest-aligned, fixed-person-crop Depth RGB + IR preprocessing."""
 import argparse
